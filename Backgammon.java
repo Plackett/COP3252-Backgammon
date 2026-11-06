@@ -82,11 +82,12 @@ class BackgammonPanel extends JPanel {
         );
     }
 
-    Point getCheckerCoord(int pos) {
+    Point getCheckerCoord(int pos, int count) {
         int X = leftMargin + (pos > 12 ? pos - 12 : pos) * ((getWidth() - leftMargin - rightMargin - barWidth)/12);
         if(pos > 12 ? pos > 18 : pos > 6) X += barWidth;
         int Y = topMargin;
         if(pos > 12) Y = getHeight() - bottomMargin;
+        Y += (pos < 13 ? (count*checkerDiameter) : -(count*checkerDiameter));
         return new Point(X,Y);
     }
 
@@ -103,13 +104,12 @@ class BackgammonPanel extends JPanel {
             }
             if(c.getPosition() == 0 || c.getPosition() == -1) continue;
             for(int i = 0; i < c.getCount(); ++i) {
-                Point pos = getCheckerCoord(c.getPosition());
-                int newY = (int) pos.getY() + (c.getPosition() < 13 ? (i*checkerDiameter) : -(i*checkerDiameter));
-                if(c.getPosition() < 13 ? newY > bottomMargin + (getHeight() - bottomMargin)/2 : newY < bottomMargin + (getHeight() - bottomMargin)/2) {
-                    g.drawString(String.valueOf(c.getCount()),(int) pos.getX(),(int) pos.getY());
+                Point pos = getCheckerCoord(c.getPosition(),i);
+                if(c.getPosition() < 13 ? pos.getY() > bottomMargin + (getHeight() - bottomMargin)/2 : pos.getY() < bottomMargin + (getHeight() - bottomMargin)/2) {
+                    g.drawString(String.valueOf(c.getCount()),(int) pos.getX(),(int) getCheckerCoord(c.getPosition(),-1).getY());
                     break;
                 }
-                g.drawImage(img, (int) pos.getX(), newY, checkerDiameter, checkerDiameter, this);
+                g.drawImage(img, (int) pos.getX(), (int) pos.getY(), checkerDiameter, checkerDiameter, this);
             }
         }
     }
@@ -174,15 +174,22 @@ class BackgammonPanel extends JPanel {
         updateAvailableMoves(roll1,roll2,player);
         for(int i = 1; i < 24; i++) {
             if(availableMoves.containsKey(i)) {
-                Point pos = getCheckerCoord(i);
+                Point pos = getCheckerCoord(i,-1);
                 g.setColor(Color.YELLOW);
                 g.fillRect((int) pos.getX(),(int) pos.getY(),checkerDiameter,checkerDiameter);
             }
         }
     }
 
+    private void drawSpike(Graphics2D g, Color color, int position) {
+        // TODO: implement method
+    }
+
     private void drawBackground(Graphics2D g) {
         g.drawImage(wood,0,0,getWidth(),getHeight(),this);
+        for(int i = 1; i < 25; ++i) {
+            drawSpike(g,getCheckerCoord(i,i % 2 == 0 ? Color.WHITE : Color.BLACK,0));
+        }
     }
 
 
