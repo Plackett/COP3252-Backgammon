@@ -7,15 +7,18 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Color;
 import java.awt.event.*;
+import java.awt.Point;
+import java.awt.image.BufferedImage;
 import java.net.URL;
 import java.util.Random;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.MissingResourceException;
 import java.lang.IllegalArgumentException;
 import java.io.IOException;
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 
 public class Backgammon {
     public static void main(String[] args) {
@@ -35,7 +38,7 @@ class BackgammonPanel extends JPanel {
     // -1 means outside of board, 0 is on the bar, and from there
     // its top left to top right to bottom left to bottom right (1-24)
     private List<Checker> checkers;
-    private List<List<int>> availableMoves = new List<List<int>>();
+    private Map<Integer,List<Integer>> availableMoves;
 
     // horizontal and vertical margins for checker placement
     private int hMargin = 20;
@@ -43,6 +46,7 @@ class BackgammonPanel extends JPanel {
 
     private int leftMargin = 50;
     private int topMargin = 100;
+    private int bottomMargin = 50;
 
     // width of middle bar (should be greater than diameter of checker)
     private int barWidth = 200;
@@ -78,14 +82,11 @@ class BackgammonPanel extends JPanel {
     }
 
     Point getCheckerCoord(int pos) {
-        Point res = new Point();
-        int temp = leftMargin + (pos > 12 ? pos - 12 : pos) * hMargin;
-        if(pos > 12 ? pos > 18 : pos > 6) temp += barWidth;
-        res.x = temp;
-        temp = topMargin;
-        if(pos > 13) temp += getHeight() - bottomMargin;
-        res.y = temp;
-        return res;
+        int X = leftMargin + (pos > 12 ? pos - 12 : pos) * hMargin;
+        if(pos > 12 ? pos > 18 : pos > 6) X += barWidth;
+        int Y = topMargin;
+        if(pos > 13) Y += getHeight() - bottomMargin;
+        return new Point(X,Y);
     }
 
     // draws all checkers in data
@@ -102,23 +103,20 @@ class BackgammonPanel extends JPanel {
             if(c.getPosition() == 0 || c.getPosition() == -1) continue;
             for(int i = 0; i < c.getCount(); ++i) {
                 Point pos = getCheckerCoord(c.getPosition());
-                int newY = pos.y + (c.getPosition() < 13 ? (i*checkerDiameter) : -(i*checkerDiameter));
+                int newY = (int) pos.getY() + (c.getPosition() < 13 ? (i*checkerDiameter) : -(i*checkerDiameter));
                 if(newY > bottomMargin + (getHeight() - topMargin - bottomMargin)/2) {
-                    g,drawText(c.getCount(),pos.x,pos.y);
+                    g.drawString(String.valueOf(c.getCount()),(int) pos.getX(),(int) pos.getY());
                     break;
                 }
-                g.drawImage(img, pos.x, newY, checkerDiameter, checkerDiameter, this);
+                g.drawImage(img, (int) pos.getX(), newY, checkerDiameter, checkerDiameter, this);
             }
         }
     }
 
-    private List<int> getDestination(Checker... pieces, int... distances) {
-        List<int> result = new ArrayList<int>();
-        int currentDistance = 0;
-        for(Checker piece : pieces) {
-            for(int i = 0; i < 3; i++)
+    private List<Integer> getDestination(Checker piece, int... distances) {
+        List<Integer> result = new ArrayList<Integer>();
+        for(int distance : distances)
             {
-                int distance = distances[currentDistance+i];
                  // white moves counter clockwise, black opposite
         if(piece.getColor() == 0)
         {
@@ -146,12 +144,11 @@ class BackgammonPanel extends JPanel {
         }
 
             }
-        }
         return result;
     }
 
     private void updateAvailableMoves(int roll1, int roll2, int player) {
-        availableMoves = new ArrayList<ArrayList<int>>(24);
+        availableMoves = new HashMap<Integer,List<Integer>>();
         boolean escapeCondition = true;
         for(Checker c : checkers) {
             if(player == 0 && c.getColor() == 0 && c.getPosition() < 19) escapeCondition = false;
@@ -159,20 +156,26 @@ class BackgammonPanel extends JPanel {
         }
 
         for(Checker c : checkers) {
-            List<int> dests = getDestination(c,roll1,c,roll2,c,roll1+roll2);
+            List<Integer> dests = getDestination(c,roll1,roll2,roll1+roll2);
             for(int dest : dests) {
                 if(!escapeCondition && dest == -1) continue;
-                availableMoves.get(c.getPosition()).add(dest);
+                if(availableMoves.containsKey(c.getPosition())) availableMoves.get(c.getPosition()).add(dest);
+                else {
+                    List<Integer> newList = new ArrayList<Integer>();
+                    newList.add(dest);
+                    availableMoves.put(c.getPosition(),newList);
+                }
             }
         }
     }
 
     private void drawAvailableMoves(Graphics2D g, int roll1, int roll2, int player) {
         updateAvailableMoves(roll1,roll2,player);
-        for( List<int> moves : availableMoves) {
-            for( int move : moves) {
-                Point pos = getCheckerCoord(move);
-                g.drawRect(pos.x,pos.y,checkerDiameter,200);
+        for(int i = 1; i < 24; i++) {
+            if(availableMoves.containsKey(i)) {
+                Point pos = getCheckerCoord(i);
+                g.setColor(Color.YELLOW);
+                g.drawRect((int) pos.getX(),(int) pos.getY(),checkerDiameter,200);
             }
         }
     }
@@ -204,6 +207,6 @@ class BackgammonPanel extends JPanel {
     public void paintComponent(Graphics g) {
         Graphics2D gd = (Graphics2D) g;
         drawCheckers(gd);
-        drawAvailableMoves(g,5,4,0);
+        drawAvailableMoves(gd,5,4,0);
     }
 }
