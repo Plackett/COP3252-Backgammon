@@ -41,18 +41,19 @@ class BackgammonPanel extends JPanel {
     private Map<Integer,List<Integer>> availableMoves;
 
     // horizontal and vertical margins for checker placement
-    private int hMargin = 20;
     private int vMargin = 2;
 
     private int leftMargin = 50;
+    private int rightMargin = 50;
     private int topMargin = 100;
-    private int bottomMargin = 50;
+    private int bottomMargin = 100;
 
     // width of middle bar (should be greater than diameter of checker)
     private int barWidth = 200;
-    private int checkerDiameter = 15;
+    private int checkerDiameter = 30;
 
     private BufferedImage[] checkerImages = new BufferedImage[2];
+    private BufferedImage wood;
 
     // adds specified number of checkers of color to position
     // input array must be divisible by 3
@@ -82,10 +83,10 @@ class BackgammonPanel extends JPanel {
     }
 
     Point getCheckerCoord(int pos) {
-        int X = leftMargin + (pos > 12 ? pos - 12 : pos) * hMargin;
+        int X = leftMargin + (pos > 12 ? pos - 12 : pos) * ((getWidth() - leftMargin - rightMargin - barWidth)/12);
         if(pos > 12 ? pos > 18 : pos > 6) X += barWidth;
         int Y = topMargin;
-        if(pos > 13) Y += getHeight() - bottomMargin;
+        if(pos > 12) Y = getHeight() - bottomMargin;
         return new Point(X,Y);
     }
 
@@ -104,7 +105,7 @@ class BackgammonPanel extends JPanel {
             for(int i = 0; i < c.getCount(); ++i) {
                 Point pos = getCheckerCoord(c.getPosition());
                 int newY = (int) pos.getY() + (c.getPosition() < 13 ? (i*checkerDiameter) : -(i*checkerDiameter));
-                if(newY > bottomMargin + (getHeight() - topMargin - bottomMargin)/2) {
+                if(c.getPosition() < 13 ? newY > bottomMargin + (getHeight() - bottomMargin)/2 : newY < bottomMargin + (getHeight() - bottomMargin)/2) {
                     g.drawString(String.valueOf(c.getCount()),(int) pos.getX(),(int) pos.getY());
                     break;
                 }
@@ -175,9 +176,13 @@ class BackgammonPanel extends JPanel {
             if(availableMoves.containsKey(i)) {
                 Point pos = getCheckerCoord(i);
                 g.setColor(Color.YELLOW);
-                g.drawRect((int) pos.getX(),(int) pos.getY(),checkerDiameter,200);
+                g.fillRect((int) pos.getX(),(int) pos.getY(),checkerDiameter,checkerDiameter);
             }
         }
+    }
+
+    private void drawBackground(Graphics2D g) {
+        g.drawImage(wood,0,0,getWidth(),getHeight(),this);
     }
 
 
@@ -187,6 +192,8 @@ class BackgammonPanel extends JPanel {
             checkerImages[0] = ImageIO.read(temp);
             temp = Backgammon.class.getResource("/assets/black-checker.png");
             checkerImages[1] = ImageIO.read(temp);
+            temp = Backgammon.class.getResource("/assets/wood.png");
+            wood = ImageIO.read(temp);
         } catch (IOException e) {
             System.out.println("Error loading Images" + e);
             System.exit(1);
@@ -206,7 +213,12 @@ class BackgammonPanel extends JPanel {
 
     public void paintComponent(Graphics g) {
         Graphics2D gd = (Graphics2D) g;
+        drawBackground(gd);
         drawCheckers(gd);
         drawAvailableMoves(gd,5,4,0);
+    }
+
+    public void doLayout() {
+        revalidate();
     }
 }
