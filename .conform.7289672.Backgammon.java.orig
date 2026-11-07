@@ -1,4 +1,5 @@
 import javax.swing.JFrame;
+import javax.swing.JPanel;
 import javax.swing.JLabel;
 import javax.swing.JButton;
 import javax.swing.JTextField;
@@ -6,17 +7,25 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Color;
 import java.awt.event.*;
+import java.awt.Point;
+import java.awt.geom.Path2D;
+import java.awt.BasicStroke;
+import java.awt.image.BufferedImage;
+import java.net.URL;
 import java.util.Random;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.MissingResourceException;
 import java.lang.IllegalArgumentException;
+import java.io.IOException;
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 
 public class Backgammon {
     public static void main(String[] args) {
         JFrame main = new JFrame();
-        main.setDefaultCloseOperation( EXIT_ON_CLOSE );
+        main.setDefaultCloseOperation( JFrame.EXIT_ON_CLOSE );
         BackgammonPanel bp = new BackgammonPanel();
         main.add(bp);
         main.setSize(640,480);
@@ -31,16 +40,22 @@ class BackgammonPanel extends JPanel {
     // -1 means outside of board, 0 is on the bar, and from there
     // its top left to top right to bottom left to bottom right (1-24)
     private List<Checker> checkers;
+    private Map<Integer,List<Integer>> availableMoves;
 
     // horizontal and vertical margins for checker placement
-    private int hMargin = 2;
     private int vMargin = 2;
 
-    // width of middle bar (should be greater than diameter of checker)
-    private int barWidth = 25;
-    private int checkerDiameter = 10;
+    private int leftMargin = 50;
+    private int rightMargin = 50;
+    private int topMargin = 100;
+    private int bottomMargin = 100;
 
-    private BufferedImage[] checkerImages = {ImageIO.read(Backgammon.class.getResource("/assets/white-checker.png")), ImageIO.read(Backgammon.class.getResource("/assets/black-checker.png"))};
+    // width of middle bar (should be greater than diameter of checker)
+    private int barWidth = 200;
+    private int checkerDiameter = 30;
+
+    private BufferedImage[] checkerImages = new BufferedImage[2];
+    private BufferedImage wood;
 
     // adds specified number of checkers of color to position
     // input array must be divisible by 3
@@ -49,43 +64,180 @@ class BackgammonPanel extends JPanel {
         if(input.length % 3 != 0) throw new IllegalArgumentException("Input array must be divisible by 3"
                                                                         );
 
-        for(int i = 0; i < input.length-3; i += 3) {
+        for(int i = 0; i < input.length; i += 3) {
             checkers.add(new Checker(input[i],input[i+1], input[i+2]));
         }
     }
 
     // resets the checkers to their starting state
     private void resetPositions() {
-        checkers = new Vector<Checker>();
-        addCheckers(0,1,5,1,5,3,1,7,5,0,12,2,1,13,5,0,17,3,0,19,5,1,24,2);
+        checkers = new ArrayList<Checker>();
+        addCheckers(
+            0,1,5,
+            1,5,3,
+            1,7,5,
+            0,12,2,
+            1,13,5,
+            0,17,3,
+            0,19,5,
+            1,24,2
+        );
+    }
+
+    Point getCheckerCoord(int pos, int count) {
+        int X = leftMargin + (pos > 12 ? pos - 12 : pos) * ((getWidth() - leftMargin - rightMargin - barWidth)/12);
+        if(pos > 12 ? pos > 18 : pos > 6) X += barWidth;
+        int Y = topMargin;
+        if(pos > 12) Y = getHeight() - bottomMargin;
+        Y += (pos < 13 ? (count*checkerDiameter) : -(count*checkerDiameter));
+        return new Point(X,Y);
     }
 
     // draws all checkers in data
-    private void drawCheckers(Graphics2D g) {
-        Color color = Color.WHITE;
+    private void drawCheckers(Graphics2D g) throws MissingResourceException {
         for(Checker c : checkers) {
             BufferedImage img = checkerImages[c.getColor()];
-            if(img == null) throw MissingResourceException("Missing Checker Texture", Backgammon.class.name, "/assets/" + (c.getColor() == 0 ? "white-checker" : "black-checker") + ".png");
+            if(img == null) {
+                String path = "/assets/";
+                if(c.getColor() == 0) path.concat("white-checker");
+                else path.concat("black-checker");
+                path.concat(".png");
+                throw new MissingResourceException("Missing Checker Texture", Backgammon.class.getName(), path);
+            }
             if(c.getPosition() == 0 || c.getPosition() == -1) continue;
             for(int i = 0; i < c.getCount(); ++i) {
-                int x = leftMargin + (c.getPosition() % 12) * hMargin;
-                int y = topMargin + (c.getPosition() % 12 * vMargin) + (c.getPosition() > 12 ? (i*checkerDiameter) : -(i*checkerDiameter));
-                        g.drawImage(img, x, y, this);
+                Point pos = getCheckerCoord(c.getPosition(),i);
+                if(c.getPosition() < 13 ? pos.getY() > bottomMargin + (getHeight() - bottomMargin)/2 : pos.getY() < bottomMargin + (getHeight() - bottomMargin)/2) {
+                    g.drawString(String.valueOf(c.getCount()),(int) pos.getX(),(int) getCheckerCoord(c.getPosition(),-1).getY());
+                    break;
+                }
+                g.drawImage(img, (int) pos.getX(), (int) pos.getY(), checkerDiameter, checkerDiameter, this);
             }
+        }
+    }
+
+    private List<Integer> getDestination(Checker piece, int... distances) {
+        List<Integer> result = new ArrayList<Integer>();
+        for(int distance : distances)
+            {
+                 // white moves counter clockwise, black opposite
+        if(piece.getColor() == 0)
+        {
+            if(piece.getPosition() < 12) {
+                int temp = piece.getPosition() - distance;
+                if(temp < 1) temp = (12 - temp) + 1;
+                if(temp > 25) result.add(-1);
+                else result.add(temp);
+            } else {
+                int temp = piece.getPosition() + distance;
+                if(temp > 25) result.add(-1);
+                else result.add(temp);
+            }
+        } else {
+            if(piece.getPosition() > 12) {
+                int temp = piece.getPosition() - distance; 
+                if(temp < 13) temp = (12 - temp) + 1; 
+                if(temp > 12) result.add(-1);
+                else result.add(temp);
+            } else {
+                int temp = piece.getPosition() + distance;
+                if(temp > 12) result.add(-1);
+                result.add(temp);
+            }
+        }
+
+            }
+        return result;
+    }
+
+    private void updateAvailableMoves(int roll1, int roll2, int player) {
+        availableMoves = new HashMap<Integer,List<Integer>>();
+        boolean escapeCondition = true;
+        for(Checker c : checkers) {
+            if(player == 0 && c.getColor() == 0 && c.getPosition() < 19) escapeCondition = false;
+            if(player == 1 && c.getColor() == 1 && c.getPosition() > 6) escapeCondition = false;
+        }
+
+        for(Checker c : checkers) {
+            List<Integer> dests = getDestination(c,roll1,roll2,roll1+roll2);
+            for(int dest : dests) {
+                if(!escapeCondition && dest == -1) continue;
+                if(availableMoves.containsKey(c.getPosition())) availableMoves.get(c.getPosition()).add(dest);
+                else {
+                    List<Integer> newList = new ArrayList<Integer>();
+                    newList.add(dest);
+                    availableMoves.put(c.getPosition(),newList);
+                }
+            }
+        }
+    }
+
+    private void drawAvailableMoves(Graphics2D g, int roll1, int roll2, int player) {
+        updateAvailableMoves(roll1,roll2,player);
+        for(int i = 1; i < 24; i++) {
+            if(availableMoves.containsKey(i)) {
+                Point pos = getCheckerCoord(i,-1);
+                g.setColor(Color.YELLOW);
+                g.fillRect((int) pos.getX(),(int) pos.getY(),checkerDiameter,checkerDiameter);
+            }
+        }
+    }
+
+    private void drawSpike(Graphics2D g, Color color, int position) {
+        Path2D path = new Path2D();
+        Point base = getCheckerCoord(position,1);
+        path.moveTo(base.getX(),base.getY());
+        path.lineTo(base.getX()+checkerDiameter,base.getY());
+        base = getCheckerCoord(position,5);
+        path.lineTo(base.getX()+(checkerDiameter/2),base.getY());
+        path.lineTo(base.getX(),base.getY());
+        path.close();
+        g.setStroke(new BasicStroke(2));
+        g.setColor(color);
+        g.draw(path);
+    }
+
+    private void drawBackground(Graphics2D g) {
+        g.drawImage(wood,0,0,getWidth(),getHeight(),this);
+        for(int i = 1; i < 25; ++i) {
+            drawSpike(g,getCheckerCoord(i,i % 2 == 0 ? Color.WHITE : Color.BLACK,0));
+        }
+    }
+
+
+    private void loadImages() {
+        try {
+            URL temp = Backgammon.class.getResource("/assets/white-checker.png");
+            checkerImages[0] = ImageIO.read(temp);
+            temp = Backgammon.class.getResource("/assets/black-checker.png");
+            checkerImages[1] = ImageIO.read(temp);
+            temp = Backgammon.class.getResource("/assets/wood.png");
+            wood = ImageIO.read(temp);
+        } catch (IOException e) {
+            System.out.println("Error loading Images" + e);
+            System.exit(1);
         }
     }
 
     public BackgammonPanel() {
         checkers = new ArrayList<Checker>();
         resetPositions();
+        loadImages();
     }
 
     public BackgammonPanel(List<Checker> data) {
         checkers = data;
+        loadImages();
     }
 
-    public paintComponent(Graphics g) {
+    public void paintComponent(Graphics g) {
         Graphics2D gd = (Graphics2D) g;
+        drawBackground(gd);
         drawCheckers(gd);
+        drawAvailableMoves(gd,5,4,0);
+    }
+
+    public void doLayout() {
+        revalidate();
     }
 }

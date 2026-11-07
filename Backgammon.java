@@ -8,6 +8,14 @@ import java.awt.Graphics2D;
 import java.awt.Color;
 import java.awt.event.*;
 import java.awt.Point;
+import java.awt.Shape;
+import java.awt.geom.Path2D;
+import java.awt.geom.GeneralPath;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.BasicStroke;
+import java.awt.Rectangle;
+import java.awt.TexturePaint;
+import java.awt.image.RescaleOp;
 import java.awt.image.BufferedImage;
 import java.net.URL;
 import java.util.Random;
@@ -83,11 +91,12 @@ class BackgammonPanel extends JPanel {
     }
 
     Point getCheckerCoord(int pos, int count) {
-        int X = leftMargin + (pos > 12 ? pos - 12 : pos) * ((getWidth() - leftMargin - rightMargin - barWidth)/12);
+        int safePos = (pos > 12 ? pos - 13 : pos - 1);
+        int X = leftMargin + safePos * checkerDiameter;
         if(pos > 12 ? pos > 18 : pos > 6) X += barWidth;
-        int Y = topMargin;
-        if(pos > 12) Y = getHeight() - bottomMargin;
-        Y += (pos < 13 ? (count*checkerDiameter) : -(count*checkerDiameter));
+        int Y;
+        if(pos > 12) Y = getHeight() - bottomMargin - (count*checkerDiameter);
+        else Y = topMargin + ((count-1)*checkerDiameter);
         return new Point(X,Y);
     }
 
@@ -117,34 +126,34 @@ class BackgammonPanel extends JPanel {
     private List<Integer> getDestination(Checker piece, int... distances) {
         List<Integer> result = new ArrayList<Integer>();
         for(int distance : distances)
-            {
-                 // white moves counter clockwise, black opposite
-        if(piece.getColor() == 0)
         {
-            if(piece.getPosition() < 12) {
-                int temp = piece.getPosition() - distance;
-                if(temp < 1) temp = (12 - temp) + 1;
-                if(temp > 25) result.add(-1);
-                else result.add(temp);
+            // white moves counter clockwise, black opposite
+            if(piece.getColor() == 0)
+            {
+                if(piece.getPosition() < 12) {
+                    int temp = piece.getPosition() - distance;
+                    if(temp < 1) temp = (12 - temp) + 1;
+                    if(temp > 25) result.add(-1);
+                    else result.add(temp);
+                } else {
+                    int temp = piece.getPosition() + distance;
+                    if(temp > 25) result.add(-1);
+                    else result.add(temp);
+                }
             } else {
-                int temp = piece.getPosition() + distance;
-                if(temp > 25) result.add(-1);
-                else result.add(temp);
+                if(piece.getPosition() > 12) {
+                    int temp = piece.getPosition() - distance;
+                    if(temp < 13) temp = (12 - temp) + 1;
+                    if(temp > 12) result.add(-1);
+                    else result.add(temp);
+                } else {
+                    int temp = piece.getPosition() + distance;
+                    if(temp > 12) result.add(-1);
+                    result.add(temp);
+                }
             }
-        } else {
-            if(piece.getPosition() > 12) {
-                int temp = piece.getPosition() - distance; 
-                if(temp < 13) temp = (12 - temp) + 1; 
-                if(temp > 12) result.add(-1);
-                else result.add(temp);
-            } else {
-                int temp = piece.getPosition() + distance;
-                if(temp > 12) result.add(-1);
-                result.add(temp);
-            }
-        }
 
-            }
+        }
         return result;
     }
 
@@ -182,13 +191,33 @@ class BackgammonPanel extends JPanel {
     }
 
     private void drawSpike(Graphics2D g, Color color, int position) {
-        // TODO: implement method
+        Path2D path = new GeneralPath();
+        Point base = position < 13 ? getCheckerCoord(position,0) : getCheckerCoord(position,-1);
+        path.moveTo(base.getX(),base.getY());
+        path.lineTo(base.getX()+checkerDiameter,base.getY());
+        Point tip = position < 13 ? getCheckerCoord(position,5) : getCheckerCoord(position,4);
+        path.lineTo(tip.getX()+(checkerDiameter/2),tip.getY());
+        path.lineTo(base.getX(),base.getY());
+        path.closePath();
+        g.setStroke(new BasicStroke(2));
+        g.setColor(color);
+        g.fill(path);
     }
 
     private void drawBackground(Graphics2D g) {
         g.drawImage(wood,0,0,getWidth(),getHeight(),this);
+        double insetX = (leftMargin*3)/4;
+        double insetY = rightMargin/8;
+        Shape inset = new RoundRectangle2D.Double(insetX,insetY,getWidth()-insetX*2,getHeight()-insetY*2,insetX/4,insetX/4);
+        g.setColor(new Color(0.851f,0.741f,0.502f,0.4f));
+        // float scale factor, float offset, RenderingHints hints
+        RescaleOp lightener = new RescaleOp(1.3f, 30, null);
+        BufferedImage lightWood = lightener.filter(wood,null);
+        g.setPaint(new TexturePaint(lightWood,new Rectangle(0,0,1920,1080)));
+        g.fill(inset);
         for(int i = 1; i < 25; ++i) {
-            drawSpike(g,getCheckerCoord(i,i % 2 == 0 ? Color.WHITE : Color.BLACK,0));
+            Color c = i % 2 == 0 ? new Color(1f,1f,1f,0.5f) : new Color(0f,0f,0f,0.5f);
+            drawSpike(g,c,i);
         }
     }
 
@@ -226,6 +255,19 @@ class BackgammonPanel extends JPanel {
     }
 
     public void doLayout() {
+        // by default leftMargin and rightMargin is 1/6 the width
+        // bar is 1/8 and checker Diameter is dividing the remaining screen space by 12
+        // top and bottom margin are 1/8 the height
+        int width = getWidth();
+        leftMargin = width/6;
+        rightMargin = width/6;
+        barWidth = width/8;
+        checkerDiameter = (width - leftMargin - rightMargin - barWidth)/12;
+
+        int height = getHeight();
+        topMargin = height/8;
+        bottomMargin = height/8;
+
         revalidate();
     }
 }
