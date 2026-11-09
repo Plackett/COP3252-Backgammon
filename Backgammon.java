@@ -97,6 +97,15 @@ class BackgammonPanel extends JPanel {
         int Y;
         if(pos > 12) Y = getHeight() - bottomMargin - (count*checkerDiameter);
         else Y = topMargin + ((count-1)*checkerDiameter);
+        // bar checkers
+        if(pos == 0) {
+            X = leftMargin + (checkerDiameter*5.5) + (barWidth / 2);
+            Y = getHeight()/2 - ((count-1)*checkerDiameter);
+        } else if(pos == -1) {
+            X = leftMargin/2 - (checkerDiameter/2);
+        } else if(pos == 25) {
+            X = rightMargin/2 + (checkerDiameter/2);
+        }
         return new Point(X,Y);
     }
 
@@ -111,10 +120,9 @@ class BackgammonPanel extends JPanel {
                 path.concat(".png");
                 throw new MissingResourceException("Missing Checker Texture", Backgammon.class.getName(), path);
             }
-            if(c.getPosition() == 0 || c.getPosition() == -1) continue;
             for(int i = 0; i < c.getCount(); ++i) {
                 Point pos = getCheckerCoord(c.getPosition(),i);
-                if(c.getPosition() < 13 ? pos.getY() > bottomMargin + (getHeight() - bottomMargin)/2 : pos.getY() < bottomMargin + (getHeight() - bottomMargin)/2) {
+                if(c.getPosition() > 0 && c.getPosition() < 13 ? pos.getY() > bottomMargin + (getHeight() - bottomMargin)/2 : pos.getY() < bottomMargin + (getHeight() - bottomMargin)/2) {
                     g.drawString(String.valueOf(c.getCount()),(int) pos.getX(),(int) getCheckerCoord(c.getPosition(),-1).getY());
                     break;
                 }
@@ -133,11 +141,11 @@ class BackgammonPanel extends JPanel {
                 if(piece.getPosition() < 12) {
                     int temp = piece.getPosition() - distance;
                     if(temp < 1) temp = (12 - temp) + 1;
-                    if(temp > 25) result.add(-1);
+                    if(temp > 25) result.add(25);
                     else result.add(temp);
                 } else {
                     int temp = piece.getPosition() + distance;
-                    if(temp > 25) result.add(-1);
+                    if(temp > 25) result.add(25);
                     else result.add(temp);
                 }
             } else {
@@ -168,7 +176,8 @@ class BackgammonPanel extends JPanel {
         for(Checker c : checkers) {
             List<Integer> dests = getDestination(c,roll1,roll2,roll1+roll2);
             for(int dest : dests) {
-                if(!escapeCondition && dest == -1) continue;
+                if(!escapeCondition && (dest == -1 || dest == 25)) continue;
+                // TODO: make moves that go to spaces with two or more checkers illegal if they are of a different color
                 if(availableMoves.containsKey(c.getPosition())) availableMoves.get(c.getPosition()).add(dest);
                 else {
                     List<Integer> newList = new ArrayList<Integer>();
@@ -220,7 +229,6 @@ class BackgammonPanel extends JPanel {
             drawSpike(g,c,i);
         }
     }
-
 
     private void loadImages() {
         try {
