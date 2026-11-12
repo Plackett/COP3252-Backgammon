@@ -11,7 +11,7 @@ public class Checker {
 
     public Checker(int pos) {
         position = pos;
-        color = -1;
+        color = 0;
         count = 0;
     }
 
