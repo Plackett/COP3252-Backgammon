@@ -1,19 +1,20 @@
 import javax.swing.JPanel;
-import java.util.Graphics;
+import java.awt.Graphics;
 
 /**
  *  This class holds a board and pieces and gameData and manages a game
  */
-public Game extends JPanel {
+public class Game extends JPanel {
     Board board;
-    BoardGeometry geom;
+    BoardUtility geom;
     Pieces pieces;
     GameData data;
 
-    public Game(Board b, Pieces p, GameData d) {
+    public Game(Board b, Pieces p, GameData d, BoardUtility g) {
         board = b;
         data = d;
         pieces = p;
+        geom = g;
     }
 
     public void reset() {
@@ -22,9 +23,9 @@ public Game extends JPanel {
     }
 
     public void paintComponent(Graphics g) {
-        geom = new BoardGeometry(getWidth(),getHeight());
-        board.update(g,geom);
-        pieces.update(g,data, geom);
+        geom.update(getWidth(),getHeight());
+        board.update(g,geom, this);
+        pieces.update(g,data, geom, this);
     }
 
     public void doLayout(Graphics g) {

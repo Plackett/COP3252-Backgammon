@@ -1,30 +1,26 @@
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.Color;
+import java.awt.Shape;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.Rectangle;
 import java.awt.geom.Path2D;
 import java.awt.geom.GeneralPath;
+import java.awt.BasicStroke;
 import java.awt.TexturePaint;
-import java.awt.image.RecaleOp;
+import java.awt.image.RescaleOp;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
+import java.awt.image.ImageObserver;
 
-public BackgammonBoard implements Board {
-    BufferedImage wood;
-
-    private void loadImages() {
-        try {
-            wood = ImageIO.read(getClass().getResource("/assets/wood.png"));
-        } catch (IOException e) {
-            System.out.println("Error loading Images" + e);
-            System.exit(1);
-        }
-    }
+public class BackgammonBoard implements Board {
 
     public BackgammonBoard() {
-        loadImages();
+        
     }
     
-    private void drawSpike(Graphics2D g, BoardGeometry geom, Color color, int position) {
+    private void drawSpike(Graphics2D g, BackgammonUtility geom, Color color, int position) {
         Path2D path = new GeneralPath();
         Point base = position < 13 ? geom.getCheckerCoord(position,0) : geom.getCheckerCoord(position,-1);
         path.moveTo(base.getX(),base.getY());
@@ -38,20 +34,24 @@ public BackgammonBoard implements Board {
         g.fill(path);
     }
     
-    public void update(Graphics oldg, BoardGeometry geom) {
+    public void update(Graphics oldg, BoardUtility oldgeom, ImageObserver eyes) {
+        BackgammonUtility geom = (BackgammonUtility) oldgeom;
+
         int width = geom.getWidth();
         int height = geom.getHeight();
+        int leftMargin = geom.getLeft();
+        int rightMargin = geom.getRight();
 
         Graphics2D g = (Graphics2D) oldg;
 
-        g.drawImage(wood, 0, 0, width, height, null);
+        g.drawImage(geom.getImage(0), 0, 0, width, height, eyes);
         double insetX = (leftMargin*3)/4;
         double insetY = rightMargin/8;
         Shape inset = new RoundRectangle2D.Double(insetX,insetY,width-insetX*2,height-insetY*2,insetX/4,insetX/4);
         g.setColor(new Color(0.851f,0.741f,0.502f,0.4f));
         // float scale factor, float offset, RenderingHints hints
         RescaleOp lightener = new RescaleOp(1.3f, 30, null);
-        BufferedImage lightWood = lightener.filter(wood,null);
+        BufferedImage lightWood = lightener.filter(geom.getImage(0),null);
         g.setPaint(new TexturePaint(lightWood,new Rectangle(0,0,1920,1080)));
         g.fill(inset);
         for(int i = 1; i < 25; ++i) {
