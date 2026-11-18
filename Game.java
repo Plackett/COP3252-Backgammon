@@ -6,6 +6,7 @@ import java.util.Graphics;
  */
 public Game extends JPanel {
     Board board;
+    BoardGeometry geom;
     Pieces pieces;
     GameData data;
 
@@ -21,8 +22,9 @@ public Game extends JPanel {
     }
 
     public void paintComponent(Graphics g) {
-        board.update(g,getWidth(), getHeight());
-        pieces.update(g,data);
+        geom = new BoardGeometry(getWidth(),getHeight());
+        board.update(g,geom);
+        pieces.update(g,data, geom);
     }
 
     public void doLayout(Graphics g) {
