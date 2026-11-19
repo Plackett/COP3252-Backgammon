@@ -72,9 +72,9 @@ public class BackgammonUtility implements BoardUtility {
     }
 
     public Point getCheckerCoord(int pos, int count) {
-        int safePos = (pos > 12 ? pos - 12 : pos);
+        int safePos = (pos >= 13 ? pos - 13 : pos - 1);
         int X = left + safePos*dia;
-        if(safePos > 6) X += bar;
+        if(safePos > 5) X += bar;
         int Y;
         if(pos > 12) Y = height - bottom - (count*dia);
         else Y = top + ((count-1)*dia);
