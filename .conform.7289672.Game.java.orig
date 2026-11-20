@@ -1,0 +1,115 @@
+import javax.swing.JPanel;
+import java.awt.Graphics;
+import java.util.List;
+import java.util.ArrayList;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+
+/**
+ *  This class holds a board and pieces and gameData and manages a game
+ */
+public class Game extends JPanel {
+    private Board board; // helper functions that draw static game elements
+    private BoardUtility geom; // math for calculating board geometry and moves
+    private Pieces pieces; // helper functions that draw dynamic game elements
+    private GameData data; // serializable data that contains everything you need to get the current state of the game
+    private Player[] players = new Player[2]; // generic interfaces that can be HumanPlayers, CPUPlayers, or NetworkPlayers
+    int current = 0; // current Player
+    
+    private JPanel boardPanel;
+    private JButton[] buttons = new JButton[3];
+    private JLabel message;
+
+    public Game(Board b, Pieces p, GameData d, BoardUtility g, Player one, Player two) {
+        board = b;
+        data = d;
+        pieces = p;
+        geom = g;
+        players[0] = one;
+        players[1] = two;
+
+        setLayout(new BorderLayout());
+
+        boardPanel = new JPanel() {
+            public void paintComponent(Graphics g) {
+                geom.update(getWidth(),getHeight());
+                board.update(g,geom,this);
+                pieces.update(g,data,geom,this);
+            }
+        };
+
+        boardPanel.addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent e) {
+                players[current].handleClick(data, geom, e.getPoint());
+                refresh();
+            }
+        });
+
+        JPanel controls = new JPanel();
+        controls.setLayout(new GridLayout(1,3));
+
+        buttons[0] = new JButton("Roll Dice");
+        buttons[1] = new JButton("Undo Move");
+        buttons[2] = new JButton("End Turn");
+
+        buttons[0].addActionListener(e -> action(PlayerAction.ROLL));
+        buttons[1].addActionListener(e -> action(PlayerAction.UNDO));
+        buttons[2].addActionListener(e -> action(PlayerAction.END));
+    
+        message = new JLabel("Player 1's Turn");
+
+        controls.add(buttons[0]);
+        controls.add(buttons[1]);
+        controls.add(buttons[2]);
+
+        add(boardPanel, BorderLayout.CENTER);
+        add(controls, BorderLayout.SOUTH);
+        add(message, BorderLayout.NORTH);
+    }
+
+    public void reset() {
+        data.reset();
+        repaint();
+    }
+
+    public void paintComponent(Graphics g) {
+        geom.update(getWidth(),getHeight());
+        board.update(g,geom, this);
+        pieces.update(g,data, geom, this);
+    }
+
+    public void doLayout(Graphics g) {
+        revalidate();
+    }
+
+    private class mouse extends MouseAdapter {
+        private BoardUtility util;
+
+        public mouse(BoardUtility u) {
+            util = u;
+        }
+
+        public void mouseClicked(MouseEvent e) {
+            util.handleClick(e, players, current);
+        }
+
+        public void mouseDragged(MouseEvent e) {
+            util.handleDrag(e, players, current);
+        }
+
+        public void mouseReleased(MouseEvent e) {
+            util.handleRelease(e, players, current);
+        }
+
+        public void mousePressed(MouseEvent e) {
+            util.handlePress(e, players, current);
+        }
+
+        public void mouseMoved(MouseEvent e) {
+            util.handleMove(e, players, current);
+        }
+
+    }
+
+
+}

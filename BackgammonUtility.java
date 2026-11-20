@@ -8,7 +8,14 @@ public class BackgammonUtility implements BoardUtility {
     private BufferedImage[] images = new BufferedImage[3];
 
     public BackgammonUtility() {
-         
+        try {
+            images[0] = ImageIO.read(getClass().getResource("/assets/wood.png"));
+            images[1] = ImageIO.read(getClass().getResource("/assets/white-checker.png"));
+            images[2] = ImageIO.read(getClass().getResource("/assets/black-checker.png"));
+        } catch (IOException e) {
+            System.out.println("Error loading Images: " + e);
+            System.exit(1);
+        }
     }
 
     public void update(int w, int h) {
@@ -20,23 +27,14 @@ public class BackgammonUtility implements BoardUtility {
         right = w/6;
         bar = w/8;
         dia = (w-left-right-bar) / 12;
-        try {
-            images[0] = ImageIO.read(getClass().getResource("/assets/wood.png"));
-            images[1] = ImageIO.read(getClass().getResource("/assets/white-checker.png"));
-            images[2] = ImageIO.read(getClass().getResource("/assets/black-checker.png"));
-        } catch (IOException e) {
-            System.out.println("Error loading Images: " + e);
-            System.exit(1);
-        }
     }
 
     public BufferedImage getImage(int index) {
-        if(index >= 0 && index <= 3) {
+        if(index >= 0 && index < images.length) {
             return images[index];
         }
-        System.out.println("Tried to access image that didn't exist, index: " + index);
-        System.exit(1);
-        return null;
+
+        throw new IllegalArgumentException("Tried to access image that didn't exist, index: " + index);
     }
 
     public int getDiameter() {
@@ -82,6 +80,9 @@ public class BackgammonUtility implements BoardUtility {
         if(pos == 0) {
             X = left + (dia*5) + (dia/2) + (bar/2);
             Y = height/2 - ((count-1)*dia);
+        } else if(pos == 27) {
+            X = left + (dia*5) + (dia/2) + (bar/2);
+            Y = height / 2 + ((count-1)*dia);
         } else if(pos == 26) {
             X = left/2 - (dia/2);
         } else if(pos == 25) {
@@ -90,5 +91,28 @@ public class BackgammonUtility implements BoardUtility {
         return new Point(X,Y);
 
     }
-    
+
+    public int getPositionAt(Point p) {
+        if(p.x < left || p.x > width - right) return -1;
+
+        int x = p.x - left;
+        int pointWidth = dia * 6;
+
+        if(x >= pointWidth && x < pointWidth + bar) return 0;
+
+        if(x >= pointWidth + bar) x -= bar;
+
+        int col = x / dia;
+
+        if(col < 0 || col >= 12) return -1;
+
+        if(p.y < height / 2) return col + 1;
+
+        return col + 13;
+    }
+
+    public boolean isValidPosition(int pos) {
+        return pos >= 0 && pos <= 26;
+    }
+
 }

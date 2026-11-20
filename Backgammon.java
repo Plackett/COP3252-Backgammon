@@ -34,7 +34,7 @@ public class Backgammon {
     public static void main(String[] args) {
         JFrame main = new JFrame();
         main.setDefaultCloseOperation( JFrame.EXIT_ON_CLOSE );
-        Game bp = new Game(new BackgammonBoard(), new BackgammonPieces(), new BackgammonGameData(), new BackgammonUtility());
+        Game bp = new Game(new BackgammonBoard(), new BackgammonPieces(), new BackgammonGameData(), new BackgammonUtility(), new HumanPlayer(0), new HumanPlayer(1));
         main.add(bp);
         main.setSize(640,480);
         main.setVisible(true);
@@ -64,7 +64,7 @@ class BackgammonPanel extends JPanel {
 
     private List<Integer> rolls = new ArrayList<Integer>();
     private int doubled = -1; // doubling cube status
-    
+
     private int player = 0;
     private int selected = -1;
 
@@ -218,28 +218,28 @@ class BackgammonPanel extends JPanel {
         updateAvailableMoves();
         System.out.println("Available Moves: " + availableMoves.toString());
         if(selected == -1) {
-        for(int i = 1; i < 24; i++) {
-            if(availableMoves.containsKey(i)) {
-                Point pos = getCheckerCoord(i,i < 13 ? 0 : 4);
-                // TODO: fix gradient for indexes >= 13
-                GradientPaint gradient = i < 13 ? new GradientPaint(
-                        0.0f,
-                        0.0f,
-                        new Color(255,255,0,255/2),
-                        0.0f,
-                        (float) checkerDiameter*5,
-                        new Color(255,255,0,0)) : new GradientPaint(
-                        0.0f,
-                        0.0f,
-                        new Color(255,255,0,0),
-                        0.0f,
-                        (float) checkerDiameter*5,
-                        new Color(255,255,0,255/2)
-                        );
-                g.setPaint(gradient);
-                g.fillRect((int) pos.getX(),(int) pos.getY(),checkerDiameter,checkerDiameter*5);
+            for(int i = 1; i < 24; i++) {
+                if(availableMoves.containsKey(i)) {
+                    Point pos = getCheckerCoord(i,i < 13 ? 0 : 4);
+                    // TODO: fix gradient for indexes >= 13
+                    GradientPaint gradient = i < 13 ? new GradientPaint(
+                                                 0.0f,
+                                                 0.0f,
+                                                 new Color(255,255,0,255/2),
+                                                 0.0f,
+                                                 (float) checkerDiameter*5,
+                                                 new Color(255,255,0,0)) : new GradientPaint(
+                                                 0.0f,
+                                                 0.0f,
+                                                 new Color(255,255,0,0),
+                                                 0.0f,
+                                                 (float) checkerDiameter*5,
+                                                 new Color(255,255,0,255/2)
+                                             );
+                    g.setPaint(gradient);
+                    g.fillRect((int) pos.getX(),(int) pos.getY(),checkerDiameter,checkerDiameter*5);
+                }
             }
-        }
         } else {
             Point pos = getCheckerCoord(selected,checkers.get(selected).getCount());
             g.setColor(Color.YELLOW);
@@ -305,7 +305,7 @@ class BackgammonPanel extends JPanel {
     }
 
     private void drawDoubling(Graphics2D g) {
-    
+
     }
 
     public BackgammonPanel() {
