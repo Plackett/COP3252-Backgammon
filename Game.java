@@ -90,6 +90,10 @@ public class Game extends JPanel {
     }
 
     public void refresh() {
+        BackgammonGameData specifics = (BackgammonGameData) data;
+        buttons[0].setEnabled(!specifics.hasRolled());
+        buttons[1].setEnabled(specifics.canUndo());
+        buttons[2].setEnabled(specifics.canEndTurn(current));
         boardPanel.repaint();
         revalidate();
     }

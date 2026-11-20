@@ -260,6 +260,10 @@ public class BackgammonGameData implements GameData {
         return rolled && getLegalMoveStarts(player).isEmpty();
     }
 
+    public boolean canUndo() {
+        return !undoHistory.isEmpty();
+    }
+
     // resets the checkers to their starting state
     public void reset() {
         checkers.clear();
@@ -267,7 +271,7 @@ public class BackgammonGameData implements GameData {
         undoHistory.clear();
         moveHistory.clear();
 
-        for(int i = 0; i < 27; ++i) {
+        for(int i = 0; i <= 27; ++i) {
             checkers.add(new Checker(i));
         }
 
