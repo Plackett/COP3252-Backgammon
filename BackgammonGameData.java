@@ -9,7 +9,11 @@ import java.util.Random;
 public class BackgammonGameData implements GameData {
     private List<Checker> checkers = new ArrayList<Checker>();
     private List<Integer> remainingDice = new ArrayList<Integer>();
+    private List<Boolean> availableDice = new ArrayList<Boolean>();
     private List<Move> moveHistory = new ArrayList<Move>();
+
+    private int currentPlayer = 0;
+    private int selected = -1;
 
     private Random random = new Random();
 
@@ -29,36 +33,53 @@ public class BackgammonGameData implements GameData {
         lastRoll = new int[] {first,second};
 
         remainingDice.clear();
+        availableDice.clear();
 
         // snake eyes
         if(first == second) {
-            for(int i = 0; i < 4; ++i) remainingDice.add(first);
+            for(int i = 0; i < 4; ++i) {
+                remainingDice.add(first);
+                availableDice.add(true);
+            }
         } else {
             remainingDice.add(first);
+            availableDice.add(true);
             remainingDice.add(second);
+            availableDice.add(true);
         }
 
         rolled = true;
     }
 
     public List<Integer> getRemaining() {
+        List<Integer> filtered = new ArrayList<Integer>();
+
+        for(int i = 0; i < availableDice.size(); ++i) {
+            if(availableDice.get(i) == true) filtered.add(remainingDice.get(i));
+        }
+
+        return filtered;
+    }
+
+    public List<Boolean> getAvailableDice() {
+        return availableDice;
+    }
+
+    public void setSelected(int s) {
+        selected = s;
+    }
+
+    public int getSelected() {
+        return selected;
+    }
+
+    public void setPlayer(int p) {
+        currentPlayer = p;
+    }
+
+    public List<Integer> getAllDice() {
         return remainingDice;
     }
-
-    private static class Snapshot {
-        Checker[] checkersBackup = new Checker[28];
-        List<Integer> rolls;
-
-        public Snapshot(BackgammonGameData data) {
-            for(int i = 0; i < data.getCheckers().size(); ++i) {
-                checkersBackup[i] = data.getCheckers().get(i);
-            }
-
-            rolls = new ArrayList<Integer>(data.getRemaining());
-        }
-    }
-
-    private List<Snapshot> undoHistory = new ArrayList<Snapshot>();
 
     // adds specified number of checkers of color to position
     // input array must be divisible by 3
@@ -106,13 +127,15 @@ public class BackgammonGameData implements GameData {
 
     private int getDestination(int start, int roll, int player) {
         if(start == 0) {
-            return roll;
+            return 6 + roll;
         } else if(start == 27) {
             return 25 - roll;
         }
 
         if(player == 0) {
-            int dest = start + roll;
+            int dest = start < 13 ? start - roll : start + roll;
+
+            if(dest < 1) dest = 13 - dest;
 
             // trying to take piece off board
             if(dest > 24) {
@@ -124,7 +147,9 @@ public class BackgammonGameData implements GameData {
             return dest;
         }
 
-        int dest = start - roll;
+        int dest = start < 13 ? start + roll : start - roll;
+
+        if(start > 12 && dest <= 12) dest = 13 - dest;
 
         if(dest < 1) {
             if(!canBearOff(player)) return -1;
@@ -166,12 +191,13 @@ public class BackgammonGameData implements GameData {
         return 0;
     }
 
-    public List<Integer> getLegalMoveStarts(int player) {
-        List<Integer> result = new ArrayList<Integer>();
+    public Set<Integer> getLegalMoveStarts() {
+        Set<Integer> result = new HashSet<Integer>();
+        if(selected != -1 || !rolled) return result;
 
         for(int i = 0; i <= 27; ++i) {
-            for(int roll : remainingDice) {
-                if(canMove(i,roll,player)) {
+            for(int roll : getRemaining()) {
+                if(canMove(i,roll,currentPlayer)) {
                     if(!result.contains(i)) result.add(i);
                 }
             }
@@ -180,12 +206,14 @@ public class BackgammonGameData implements GameData {
         return result;
     }
 
-    public List<Integer> getLegalMoveEnds(int start) {
-        List<Integer> result = new ArrayList<Integer>();
+    public Set<Integer> getLegalMoveEnds() {
+        int start = selected;
+        Set<Integer> result = new HashSet<Integer>();
+        if(start == -1 || !rolled) return result;
         int player = checkers.get(start).getColor();
 
 
-        for(int roll : remainingDice) {
+        for(int roll : getRemaining()) {
             if(!canMove(start,roll,player)) continue;
 
             int dest = getDestination(start,roll,player);
@@ -197,21 +225,31 @@ public class BackgammonGameData implements GameData {
     }
 
     public boolean makeMove(int start, int end) {
-        if(!getLegalMoveEnds(start).contains(end)) return false;
+        if(!getLegalMoveEnds().contains(end)) return false;
 
         int usedRoll = -1;
+        int usedRollIndex = -1;
+        int player = checkers.get(start).getColor();
 
-        for(int roll : remainingDice) {
-            if(getDestination(start,roll, checkers.get(start).getColor()) == end) usedRoll = roll;
-            break;
+        for(int i = 0; i < remainingDice.size(); ++i) {
+            if(availableDice.get(i) == false) continue;
+            int roll = remainingDice.get(i);
+            if(getDestination(start,roll, checkers.get(start).getColor()) == end) {
+                usedRoll = roll;
+                usedRollIndex = i;
+                break;
+            }
         }
 
-        undoHistory.add(new Snapshot(this));
+        if(usedRoll == -1) return false;
+
+        boolean killed = checkers.get(end).getColor() != player;
 
         BackgammonMove move = new BackgammonMove(start,end,usedRoll);
+        move.setUndoData(usedRollIndex, killed);
+        moveHistory.add(move);
 
         move.play(this);
-        moveHistory.add(move);
 
         return true;
     }
@@ -237,38 +275,52 @@ public class BackgammonGameData implements GameData {
             dst.setCount(dst.getCount()+1);
         }
 
-        remainingDice.remove(Integer.valueOf(move.getRoll()));
+        availableDice.set(move.getRollIndex(),false);
+        selected = -1;
     }
 
     public void undoLastMove() {
-        if(undoHistory.isEmpty()) return;
+        if(moveHistory.isEmpty()) return;
 
-        Snapshot s = undoHistory.remove(undoHistory.size()-1);
+        BackgammonMove move = (BackgammonMove) moveHistory.get(moveHistory.size()-1);
 
-        for(int i = 0; i <= 27; i++) {
-            checkers.set(i,s.checkersBackup[i]);
+        Checker src = checkers.get(move.getSrc());
+        Checker dest = checkers.get(move.getDest());
+        int player = src.getColor();
+        int opp = player == 0 ? 1 : 0;
+
+        if(move.getKilled()) {
+            dest.setColor(opp);
+            dest.setCount(1);
+            if(opp == 0) {
+                checkers.get(0).setCount(checkers.get(0).getCount()-1);
+            } else {
+                checkers.get(27).setCount(checkers.get(27).getCount()-1);
+            }
+        } else {
+            dest.setCount(dest.getCount()-1);
+            src.setCount(src.getCount()+1);
         }
 
-        remainingDice = new ArrayList<Integer>(s.rolls);
-
-        if(!undoHistory.isEmpty()) {
-            undoHistory.remove(undoHistory.size()-1);
-        }
+        availableDice.set(move.getRollIndex(),true);
+        moveHistory.remove(moveHistory.size()-1);
     }
 
     public boolean canEndTurn(int player) {
-        return rolled && getLegalMoveStarts(player).isEmpty();
+        return rolled && getLegalMoveStarts().isEmpty() && getLegalMoveEnds().isEmpty();
     }
 
-    public boolean canUndo() {
-        return !undoHistory.isEmpty();
+    public boolean canUndo(int player) {
+        if(moveHistory.isEmpty()) return false;
+        BackgammonMove move = (BackgammonMove) moveHistory.get(moveHistory.size()-1);
+        if(checkers.get(move.getSrc()).getColor() != player) return false;
+        return true;
     }
 
     // resets the checkers to their starting state
     public void reset() {
         checkers.clear();
         remainingDice.clear();
-        undoHistory.clear();
         moveHistory.clear();
 
         for(int i = 0; i <= 27; ++i) {
@@ -305,7 +357,6 @@ public class BackgammonGameData implements GameData {
         rolled = false;
         lastRoll = null;
         moveHistory.clear();
-        undoHistory.clear();
     }
 
     public List<Checker> getCheckers() {

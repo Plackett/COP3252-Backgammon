@@ -1,5 +1,6 @@
 public class BackgammonMove implements Move {
-    int src,dst,roll = 0;
+    private int src,dst,roll,rollIndex = 0;
+    private boolean killed = false;
 
     public BackgammonMove(int s, int d) {
         src = s;
@@ -22,8 +23,21 @@ public class BackgammonMove implements Move {
         data.undoLastMove();
     }
 
+    public void setUndoData(int index, boolean kill) {
+        killed = kill;
+        rollIndex = index;
+    }
+
     public int getSrc() {
         return src;
+    }
+
+    public int getRollIndex() {
+        return rollIndex;
+    }
+
+    public boolean getKilled() {
+        return killed;
     }
 
     public int getDest() {

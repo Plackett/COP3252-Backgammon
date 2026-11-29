@@ -1,4 +1,4 @@
-import java.util.List;
+import java.util.Set;
 import java.util.ArrayList;
 import java.awt.Point;
 
@@ -21,24 +21,24 @@ class HumanPlayer implements Player {
         if(position < 0) return;
 
         if(selected == -1) {
-            // this is duplicated code I know
-            if(data.getLegalMoveStarts(color).contains(position)) {
+            // no longer duplicated code
+            if(data.getLegalMoveStarts().contains(position)) {
                 selected = position;
+                data.setSelected(selected);
             }
             return;
         }
 
-        if(data.getLegalMoveStarts(color).contains(position)) {
-            selected = position;
-            return;
-        }
-
-        List<Integer> dests = data.getLegalMoveEnds(selected);
+        Set<Integer> dests = data.getLegalMoveEnds();
 
         if(dests.contains(position)) {
-            if(data.makeMove(selected,position)) selected = -1;
+            if(data.makeMove(selected,position)) {
+                selected = -1;
+                data.setSelected(-1);
+            }
         } else {
             selected = -1;
+            data.setSelected(-1);
         }
     }
 
@@ -48,15 +48,18 @@ class HumanPlayer implements Player {
         switch(action) {
         case ROLL:
             selected = -1;
+            data.setSelected(selected);
             data.rollDice(color);
             break;
         case UNDO:
             selected = -1;
+            data.setSelected(selected);
             data.undoLastMove();
             break;
         case END:
             if(data.canEndTurn(color)) {
                 selected = -1;
+                data.setSelected(selected);
                 data.endTurn();
                 return true;
             }

@@ -4,14 +4,16 @@ import javax.imageio.ImageIO;
 import java.io.IOException;
 
 public class BackgammonUtility implements BoardUtility {
-    private int width, height, top, bottom, left, right, dia, bar;
-    private BufferedImage[] images = new BufferedImage[3];
+    private int width, height, top, bottom, left, right, dia, bar, dice, diceMargin;
+    private BufferedImage[] images = new BufferedImage[5];
 
     public BackgammonUtility() {
         try {
             images[0] = ImageIO.read(getClass().getResource("/assets/wood.png"));
             images[1] = ImageIO.read(getClass().getResource("/assets/white-checker.png"));
             images[2] = ImageIO.read(getClass().getResource("/assets/black-checker.png"));
+            images[3] = ImageIO.read(getClass().getResource("/assets/dice.png"));
+            images[4] = ImageIO.read(getClass().getResource("/assets/unusedDice.png"));
         } catch (IOException e) {
             System.out.println("Error loading Images: " + e);
             System.exit(1);
@@ -27,6 +29,8 @@ public class BackgammonUtility implements BoardUtility {
         right = w/6;
         bar = w/8;
         dia = (w-left-right-bar) / 12;
+        dice = w/12;
+        diceMargin = w/16;
     }
 
     public BufferedImage getImage(int index) {
@@ -67,6 +71,14 @@ public class BackgammonUtility implements BoardUtility {
 
     public int getBar() {
         return bar;
+    }
+
+    public int getDice() {
+        return dice;
+    }
+
+    public int getDiceMargin() {
+        return diceMargin;
     }
 
     public Point getCheckerCoord(int pos, int count) {

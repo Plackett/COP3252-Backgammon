@@ -76,6 +76,7 @@ public class Game extends JPanel {
 
         if(next) {
             current = (current + 1) % players.length;
+            data.setPlayer(current);
             message.setText("Player " + (current + 1) + "\'s Turn");
         }
 
@@ -92,7 +93,7 @@ public class Game extends JPanel {
     public void refresh() {
         BackgammonGameData specifics = (BackgammonGameData) data;
         buttons[0].setEnabled(!specifics.hasRolled());
-        buttons[1].setEnabled(specifics.canUndo());
+        buttons[1].setEnabled(specifics.canUndo(current));
         buttons[2].setEnabled(specifics.canEndTurn(current));
         boardPanel.repaint();
         revalidate();
