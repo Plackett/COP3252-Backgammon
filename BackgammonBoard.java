@@ -47,13 +47,15 @@ public class BackgammonBoard implements Board {
         g.drawImage(geom.getImage(0), 0, 0, width, height, eyes);
         double insetX = (leftMargin*3)/4;
         double insetY = rightMargin/8;
-        Shape inset = new RoundRectangle2D.Double(insetX,insetY,width-insetX*2,height-insetY*2,insetX/4,insetX/4);
+        Shape inset = new RoundRectangle2D.Double(insetX,insetY,width/2-geom.getBar()/4-insetX,height-insetY*2,insetX/4,insetX/4);
+	Shape inset2 = new RoundRectangle2D.Double(width/2+geom.getBar()/4,insetY,width/2-geom.getBar()/4-insetX,height-insetY*2,insetX/4,insetX/4);
         g.setColor(new Color(0.851f,0.741f,0.502f,0.4f));
         // float scale factor, float offset, RenderingHints hints
         RescaleOp lightener = new RescaleOp(1.3f, 30, null);
         BufferedImage lightWood = lightener.filter(geom.getImage(0),null);
         g.setPaint(new TexturePaint(lightWood,new Rectangle(0,0,1920,1080)));
         g.fill(inset);
+	g.fill(inset2);
         for(int i = 1; i < 25; ++i) {
             Color c = i % 2 == 0 ? new Color(1f,1f,1f,0.5f) : new Color(0f,0f,0f,0.5f);
             drawSpike(g,geom,c,i);

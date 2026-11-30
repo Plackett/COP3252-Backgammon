@@ -8,6 +8,10 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.util.Timer;
+import java.util.TimerTask;
+import java.awt.Point;
+import java.util.Date;
 
 /**
  *  This class holds a board and pieces and gameData and manages a game
@@ -44,10 +48,10 @@ public class Game extends JPanel {
 
         boardPanel.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
-                players[current].handleClick(data, geom, e.getPoint());
+                if(players[current].handleClick(data, geom, e.getPoint())) action(PlayerAction.END);
                 refresh();
             }
-        });
+        });	
 
         JPanel controls = new JPanel();
         controls.setLayout(new GridLayout(1,3));
@@ -69,6 +73,15 @@ public class Game extends JPanel {
         add(boardPanel, BorderLayout.CENTER);
         add(controls, BorderLayout.SOUTH);
         add(message, BorderLayout.NORTH);
+    
+	Timer t = new Timer();
+
+	t.scheduleAtFixedRate(new TimerTask() {
+		public void run() {
+			if(players[current].handleClick(data, geom, new Point(0,0))) action(PlayerAction.END);
+                	refresh();
+		}
+	}, new Date(), 100);
     }
 
     private void action(PlayerAction action) {

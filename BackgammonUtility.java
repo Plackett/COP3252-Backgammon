@@ -86,7 +86,7 @@ public class BackgammonUtility implements BoardUtility {
         int X = left + safePos*dia;
         if(safePos > 5) X += bar;
         int Y;
-        if(pos > 12) Y = height - bottom - (count*dia);
+        if(pos > 12 && pos < 26) Y = height - bottom - (count*dia);
         else Y = top + ((count-1)*dia);
 
         if(pos == 0) {
@@ -96,15 +96,17 @@ public class BackgammonUtility implements BoardUtility {
             X = left + (dia*5) + (dia/2) + (bar/2);
             Y = height / 2 + ((count-1)*dia);
         } else if(pos == 26) {
-            X = left/2 - (dia/2);
+            X = width - dia - (dia/2);
         } else if(pos == 25) {
-            X = right/2 + (dia/2);
+            X = width - dia - (dia/2);
         }
         return new Point(X,Y);
 
     }
 
     public int getPositionAt(Point p) {
+	if(p.x > width - right) return 25;
+
         if(p.x < left || p.x > width - right) return -1;
 
         int x = p.x - left;

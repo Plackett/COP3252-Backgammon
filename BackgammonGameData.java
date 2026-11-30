@@ -99,6 +99,8 @@ public class BackgammonGameData implements GameData {
         return c.getCount() >= 2 && c.getColor() != player;
     }
 
+    // TODO: collapse hasCheckerBehind and canBearOff to one function
+
     private boolean canBearOff(int player) {
         for(Checker c : checkers) {
             if(c.getCount() == 0 || c.getColor() != player) continue;
@@ -107,7 +109,7 @@ public class BackgammonGameData implements GameData {
 
             if(player == 0 && c.getPosition() < 19) return false;
 
-            if(player == 1 && c.getPosition() > 6) return false;
+            if(player == 1 && ((c.getPosition() > 12 && c.getPosition() < 25) || c.getPosition() < 7)) return false;
         }
 
         return true;
@@ -119,7 +121,7 @@ public class BackgammonGameData implements GameData {
             if(c.getCount() == 0 || c.getColor() != color) continue;
 
             if(color == 0 && c.getPosition() < start) return true;
-            if(color == 1 && c.getPosition() > start) return true;
+            if(color == 1 && ((c.getPosition() > 12 && c.getPosition() < 25) || c.getPosition() < start)) return true;
         }
 
         return false;
@@ -127,7 +129,7 @@ public class BackgammonGameData implements GameData {
 
     private int getDestination(int start, int roll, int player) {
         if(start == 0) {
-            return 6 + roll;
+            return 13 - roll;
         } else if(start == 27) {
             return 25 - roll;
         }
@@ -151,7 +153,7 @@ public class BackgammonGameData implements GameData {
 
         if(start > 12 && dest <= 12) dest = 13 - dest;
 
-        if(dest < 1) {
+        if(start < 13 && dest > 12) {
             if(!canBearOff(player)) return -1;
             if(hasCheckerBehind(start,player)) return -1;
             return 26;
@@ -161,7 +163,7 @@ public class BackgammonGameData implements GameData {
     }
 
     private boolean canMove(int start, int roll, int player) {
-        if(start < 0 || start > 24) return false;
+        if(start < 0 || start == 25 || start == 26 || start > 27) return false;
 
         Checker src = checkers.get(start);
 
@@ -176,7 +178,6 @@ public class BackgammonGameData implements GameData {
         int dest = getDestination(start,roll,player);
 
         if(dest < 0 || dest > 26) return false;
-        if(dest == 25 || dest == 26) return false;
 
         return !isBlocked(dest,player);
     }
@@ -198,7 +199,7 @@ public class BackgammonGameData implements GameData {
         for(int i = 0; i <= 27; ++i) {
             for(int roll : getRemaining()) {
                 if(canMove(i,roll,currentPlayer)) {
-                    if(!result.contains(i)) result.add(i);
+                    result.add(i);
                 }
             }
         }
@@ -243,7 +244,7 @@ public class BackgammonGameData implements GameData {
 
         if(usedRoll == -1) return false;
 
-        boolean killed = checkers.get(end).getColor() != player;
+        boolean killed = checkers.get(end).getCount() > 0 && checkers.get(end).getColor() != player;
 
         BackgammonMove move = new BackgammonMove(start,end,usedRoll);
         move.setUndoData(usedRollIndex, killed);
@@ -299,8 +300,9 @@ public class BackgammonGameData implements GameData {
             }
         } else {
             dest.setCount(dest.getCount()-1);
-            src.setCount(src.getCount()+1);
-        }
+	}
+
+	src.setCount(src.getCount()+1);
 
         availableDice.set(move.getRollIndex(),true);
         moveHistory.remove(moveHistory.size()-1);

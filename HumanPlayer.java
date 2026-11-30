@@ -10,15 +10,17 @@ class HumanPlayer implements Player {
         color = c;
     }
 
-    public void handleClick(GameData old, BoardUtility oldgeom, Point p) {
+    public boolean handleClick(GameData old, BoardUtility oldgeom, Point p) {
         BackgammonGameData data = (BackgammonGameData) old;
         BackgammonUtility geom = (BackgammonUtility) oldgeom;
 
-        if(!data.hasRolled()) return;
+        if(!data.hasRolled()) return false;
 
         int position = geom.getPositionAt(p);
+	if(position == 25 && color == 1) position = 26;
 
-        if(position < 0) return;
+        if(position < 0) return false;
+	if(position == 0 && color == 1) position = 27;
 
         if(selected == -1) {
             // no longer duplicated code
@@ -26,7 +28,7 @@ class HumanPlayer implements Player {
                 selected = position;
                 data.setSelected(selected);
             }
-            return;
+            return false;
         }
 
         Set<Integer> dests = data.getLegalMoveEnds();
@@ -40,6 +42,8 @@ class HumanPlayer implements Player {
             selected = -1;
             data.setSelected(-1);
         }
+
+	return false;
     }
 
     public boolean handleAction(GameData old, PlayerAction action) {

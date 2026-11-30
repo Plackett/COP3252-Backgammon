@@ -34,7 +34,7 @@ public class Backgammon {
     public static void main(String[] args) {
         JFrame main = new JFrame();
         main.setDefaultCloseOperation( JFrame.EXIT_ON_CLOSE );
-        Game bp = new Game(new BackgammonBoard(), new BackgammonPieces(), new BackgammonGameData(), new BackgammonUtility(), new HumanPlayer(0), new HumanPlayer(1));
+        Game bp = new Game(new BackgammonBoard(), new BackgammonPieces(), new BackgammonGameData(), new BackgammonUtility(), new CPUPlayer(0), new CPUPlayer(1));
         main.add(bp);
         main.setSize(640,480);
         main.setVisible(true);

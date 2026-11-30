@@ -37,7 +37,7 @@ public class BackgammonPieces implements Pieces {
             for(int i = 0; i < c.getCount(); ++i){
                 Point dest = util.getCheckerCoord(c.getPosition(),i);
                 
-                if(c.getPosition() < 25 && c.getPosition() < 13 ? dest.getY() > util.getHeight()/2.0 : dest.getY() < util.getHeight()/2.0) {
+                if(c.getPosition() < 25 && c.getPosition() >= 1 && c.getPosition() < 13 ? dest.getY() > util.getHeight()/2.0 : dest.getY() < util.getHeight()/2.0) {
                     max = Math.max(0,i-1);
                     break;
                 }
