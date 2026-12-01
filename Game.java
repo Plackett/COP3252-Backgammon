@@ -23,18 +23,20 @@ public class Game extends JPanel {
     private GameData data; // serializable data that contains everything you need to get the current state of the game
     private Player[] players = new Player[2]; // generic interfaces that can be HumanPlayers, CPUPlayers, or NetworkPlayers
     int current = 0; // current Player
+    private JPanel display;
 
     private JPanel boardPanel;
-    private JButton[] buttons = new JButton[3];
+    private JButton[] buttons = new JButton[4];
     private JLabel message;
 
-    public Game(Board b, Pieces p, GameData d, BoardUtility g, Player one, Player two) {
+    public Game(JPanel disp, Board b, Pieces p, GameData d, BoardUtility g, Player one, Player two) {
         board = b;
         data = d;
         pieces = p;
         geom = g;
         players[0] = one;
         players[1] = two;
+	display = disp;
 
         setLayout(new BorderLayout());
 
@@ -65,6 +67,8 @@ public class Game extends JPanel {
         buttons[2].addActionListener(e -> action(PlayerAction.END));
 
         message = new JLabel("Player 1's Turn");
+	buttons[3] = new JButton("Menu");
+	buttons[3].addActionListener(e -> { reset(); display.setVisible(true); setVisible(false); });
 
         controls.add(buttons[0]);
         controls.add(buttons[1]);
@@ -73,6 +77,7 @@ public class Game extends JPanel {
         add(boardPanel, BorderLayout.CENTER);
         add(controls, BorderLayout.SOUTH);
         add(message, BorderLayout.NORTH);
+	add(buttons[3], BorderLayout.NORTH);
     
 	Timer t = new Timer();
 

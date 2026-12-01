@@ -9,6 +9,7 @@ import java.awt.RadialGradientPaint;
 import java.awt.GradientPaint;
 import java.util.List;
 import java.awt.image.BufferedImage;
+import java.awt.Font;
 
 public class BackgammonPieces implements Pieces {
     private static final int DICE = 100;
@@ -48,6 +49,8 @@ public class BackgammonPieces implements Pieces {
             // display number if count is greater than screen height
             if(max != c.getCount()-1) {
                 Point dest = util.getCheckerCoord(c.getPosition(),0);
+		g.setFont(new Font(Font.MONOSPACED,Font.PLAIN, diameter));
+		g.setColor(Color.BLACK);
                 g.drawString(String.valueOf(c.getCount()),(int) dest.getX(),(int)dest.getY());
             }
 
@@ -71,17 +74,17 @@ public class BackgammonPieces implements Pieces {
             }
 
             if(legalEnds.contains(c.getPosition())) {
-                int bottom = 1;
+                int bottom = -1;
                 if(c.getPosition() < 13) {
                     bottom += 1;
                     max += 1;
                 }
-                Point tip = util.getCheckerCoord(c.getPosition(),max);
+                Point tip = util.getCheckerCoord(c.getPosition(),5);
                 Point base = util.getCheckerCoord(c.getPosition(),bottom);
 
                 float x = (float)tip.getX() + radius;
-                float y1 = (float)tip.getY();
-                float y2 = (float)base.getY();
+                float y1 = (float)base.getY();
+                float y2 = (float)tip.getY();
 
                 // this should not happen but just in case check for zero height
                 if(y1 == y2) y2 += diameter;

@@ -1,4 +1,5 @@
 import javax.swing.JFrame;
+import javax.swing.JPanel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JButton;
@@ -7,19 +8,26 @@ import javax.swing.ButtonGroup;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
 import java.awt.event.*;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.BoxLayout;
+import java.awt.Font;
 
-public class Backgammon {
+class Menu extends JFrame {
+    private JPanel display;
+    private JLabel title;
     private JButton play;
-    private JFrame main;
     private ButtonGroup network;
+    private JRadioButton local, net;
     private String[] playerOptions = { "Human", "CPU" };
-    private JComboBox players[] = new JComboBox[2];
+    private List<JComboBox> players = new ArrayList<JComboBox>();
     private JTextField ip;
     private JTextField port;
-    private Game game; 
+    private Game game;
+    private Font titleFont, textFont;
 
     private Player getPlayer(int index) {
-        if(players[index].getSelectedIndex() == 0) {
+        if(players.get(index).getSelectedIndex() == 0) {
             return new HumanPlayer(index);
         } else {
             return new CPUPlayer(index);
@@ -31,59 +39,102 @@ public class Backgammon {
             Player one = getPlayer(0);
             Player two = getPlayer(1);
 
-            game = new Game(new BackgammonBoard(),new BackgammonPieces(),new BackgammonGameData(), new BackgammonUtility(), one, two);
+            game = new Game(display, new BackgammonBoard(),new BackgammonPieces(),new BackgammonGameData(), new BackgammonUtility(), one, two);
 
-            main.add(game);
+	    display.setVisible(false);
+            add(game);
         }
     }
 
-    public Backgammon() {
-        main = new JFrame();
-        main.setDefaultCloseOperation( JFrame.EXIT_ON_CLOSE );
+    public void fixFonts() {	
+    	titleFont = new Font(Font.SERIF, Font.BOLD, getHeight()/10);
+	textFont = new Font(Font.SANS_SERIF, Font.PLAIN, getHeight()/12);
+	title.setFont(titleFont);
+	local.setFont(textFont);
+	net.setFont(textFont);
+	players.get(0).setFont(textFont);
+	players.get(1).setFont(textFont);
+	play.setFont(textFont);
+    	super.doLayout();
+    }
 
-        JLabel title = new JLabel("<p><strong>Backgammon!</strong><p>");
+    public Menu() {
+        setDefaultCloseOperation( JFrame.EXIT_ON_CLOSE );
 
-        main.add(title);
+	setTitle("Backgammon!");
+
+	display = new JPanel();
+
+	BoxLayout box = new BoxLayout(display,BoxLayout.Y_AXIS);
+
+	display.setLayout(box);
+	display.addComponentListener(new ComponentAdapter() {
+		public void componentResized(ComponentEvent e) {
+			fixFonts();
+		}
+	});
+
+	titleFont = new Font(Font.SERIF, Font.BOLD, 50);
+	textFont = new Font(Font.SANS_SERIF, Font.PLAIN, 24);
+
+        title = new JLabel("<html><b>Backgammon!</b><html>");
+	title.setFont(titleFont);
+        
+	display.add(title);
 
         network = new ButtonGroup();
-        JRadioButton local = new JRadioButton("Local");
+        local = new JRadioButton("Local");
         local.setActionCommand("Local");
-        JRadioButton net = new JRadioButton("Network");
+	net = new JRadioButton("Network");
         network.add(local);
         network.add(net);
 
-        ActionListener networkListener = (ActionEvent e) -> {
+	local.setFont(textFont);
+	net.setFont(textFont);
+
+        display.add(local);
+        display.add(net);
+
+        players.add(new JComboBox<String>(playerOptions));
+        players.add(new JComboBox<String>(playerOptions));
+
+        display.add(players.get(0));
+        display.add(players.get(1));
+
+	players.get(0).setFont(textFont);
+	players.get(1).setFont(textFont);
+
+	ActionListener networkListener = (ActionEvent e) -> {
             if(network.getSelection().getActionCommand() == "Local") {
-                players[1].setVisible(true);
+                players.get(1).setVisible(true);
             } else {
-                players[1].setVisible(false);
+                players.get(1).setVisible(false);
             }
         };
 
         local.addActionListener(networkListener);
         net.addActionListener(networkListener);
 
-        main.add(local);
-        main.add(net);
-
-        players[0] = new JComboBox(playerOptions);
-        players[1] = new JComboBox(playerOptions);
-
-        main.add(players[0]);
-        main.add(players[1]);
 
         play = new JButton("Play!");
+	playListener pl = new playListener();
+        play.addActionListener(pl);
+        display.add(play);
 
-        play.addActionListener(playListener);
-        main.add(play);
+	play.setFont(textFont);
 
-        main.setSize(640,480);
-        main.setVisible(true);
+	add(display);
+
+        setSize(640,480);
+        setVisible(true);
 
     }
 
+}
+
+public class Backgammon {
     public static void main(String[] args) {
-        Backgammon b = new Backgammon();
+        Menu m = new Menu();
     }
 }
 

@@ -99,32 +99,18 @@ public class BackgammonGameData implements GameData {
         return c.getCount() >= 2 && c.getColor() != player;
     }
 
-    // TODO: collapse hasCheckerBehind and canBearOff to one function
-
-    private boolean canBearOff(int player) {
+    private boolean canBearOff(int player, int start) {
         for(Checker c : checkers) {
             if(c.getCount() == 0 || c.getColor() != player) continue;
 
             if(c.getPosition() == 0 || c.getPosition() == 27) return false;
 
-            if(player == 0 && c.getPosition() < 19) return false;
+            if(player == 0 && c.getPosition() < start) return false;
 
-            if(player == 1 && ((c.getPosition() > 12 && c.getPosition() < 25) || c.getPosition() < 7)) return false;
+            if(player == 1 && ((c.getPosition() > 12 && c.getPosition() < 25) || c.getPosition() < start)) return false;
         }
 
         return true;
-    }
-
-    // only works for final 6 spaces
-    private boolean hasCheckerBehind(int start, int color) {
-        for(Checker c : checkers) {
-            if(c.getCount() == 0 || c.getColor() != color) continue;
-
-            if(color == 0 && c.getPosition() < start) return true;
-            if(color == 1 && ((c.getPosition() > 12 && c.getPosition() < 25) || c.getPosition() < start)) return true;
-        }
-
-        return false;
     }
 
     private int getDestination(int start, int roll, int player) {
@@ -141,8 +127,7 @@ public class BackgammonGameData implements GameData {
 
             // trying to take piece off board
             if(dest > 24) {
-                if(!canBearOff(player)) return -1;
-                if(hasCheckerBehind(start,player)) return -1;
+                if(!canBearOff(player,start)) return -1;
                 return 25;
             }
 
@@ -154,8 +139,7 @@ public class BackgammonGameData implements GameData {
         if(start > 12 && dest <= 12) dest = 13 - dest;
 
         if(start < 13 && dest > 12) {
-            if(!canBearOff(player)) return -1;
-            if(hasCheckerBehind(start,player)) return -1;
+            if(!canBearOff(player,start)) return -1;
             return 26;
         }
 
