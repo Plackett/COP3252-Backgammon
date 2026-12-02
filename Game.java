@@ -1,4 +1,5 @@
 import javax.swing.JPanel;
+import javax.swing.JLayeredPane;
 import java.awt.Graphics;
 import java.util.List;
 import java.util.ArrayList;
@@ -12,11 +13,15 @@ import java.util.Timer;
 import java.util.TimerTask;
 import java.awt.Point;
 import java.util.Date;
+import java.awt.Font;
+import java.awt.Color;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 
 /**
  *  This class holds a board and pieces and gameData and manages a game
  */
-public class Game extends JPanel {
+public class Game extends JLayeredPane {
     private Board board; // helper functions that draw static game elements
     private BoardUtility geom; // math for calculating board geometry and moves
     private Pieces pieces; // helper functions that draw dynamic game elements
@@ -28,6 +33,18 @@ public class Game extends JPanel {
     private JPanel boardPanel;
     private JButton[] buttons = new JButton[4];
     private JLabel message;
+    private JPanel controls;
+    private int botSpeed = 100;
+
+    private class resizeHandler extends ComponentAdapter {
+        public void componentResized(ComponentEvent e) {
+            Font textFont = new Font(Font.MONOSPACED,Font.PLAIN,getWidth()/25);
+
+            for(int i = 0; i < buttons.length; ++i) {
+                buttons[i].setFont(textFont);
+            }
+        }
+    }
 
     public Game(JPanel disp, Board b, Pieces p, GameData d, BoardUtility g, Player one, Player two) {
         board = b;
@@ -38,7 +55,9 @@ public class Game extends JPanel {
         players[1] = two;
 	display = disp;
 
-        setLayout(new BorderLayout());
+        JPanel modal = new JPanel();
+
+        modal. setLayout(new BorderLayout());
 
         boardPanel = new JPanel() {
             public void paintComponent(Graphics g) {
@@ -55,7 +74,7 @@ public class Game extends JPanel {
             }
         });	
 
-        JPanel controls = new JPanel();
+        controls = new JPanel();
         controls.setLayout(new GridLayout(1,3));
 
         buttons[0] = new JButton("Roll Dice");
@@ -70,14 +89,29 @@ public class Game extends JPanel {
 	buttons[3] = new JButton("Menu");
 	buttons[3].addActionListener(e -> { reset(); display.setVisible(true); setVisible(false); });
 
+        Color buttonBack = new Color(0.0f,0.0f,0.0f,0.1f);
+        Color panelBack = new Color(0.0f,0.0f,0.0f,0.0f);
+
+        buttons[0].setBackground(buttonBack);
+        buttons[1].setBackground(buttonBack);
+        buttons[2].setBackground(buttonBack);
+        buttons[3].setBackground(buttonBack);
+
+        controls.setBackground(panelBack);
+
         controls.add(buttons[0]);
         controls.add(buttons[1]);
         controls.add(buttons[2]);
 
-        add(boardPanel, BorderLayout.CENTER);
-        add(controls, BorderLayout.SOUTH);
-        add(message, BorderLayout.NORTH);
-	add(buttons[3], BorderLayout.NORTH);
+        add(boardPanel, JLayeredPane.DEFAULT_LAYER);
+        modal.add(controls, BorderLayout.SOUTH);
+        modal.add(message, BorderLayout.NORTH);
+	modal.add(buttons[3], BorderLayout.NORTH);
+        add(modal, JLayeredPane.MODAL_LAYER);
+
+    resizeHandler rh = new resizeHandler();
+
+    addComponentListener(rh);
     
 	Timer t = new Timer();
 
@@ -86,7 +120,7 @@ public class Game extends JPanel {
 			if(players[current].handleClick(data, geom, new Point(0,0))) action(PlayerAction.END);
                 	refresh();
 		}
-	}, new Date(), 100);
+	}, new Date(), botSpeed);
     }
 
     private void action(PlayerAction action) {
