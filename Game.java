@@ -1,5 +1,4 @@
 import javax.swing.JPanel;
-import javax.swing.JLayeredPane;
 import java.awt.Graphics;
 import java.util.List;
 import java.util.ArrayList;
@@ -21,7 +20,7 @@ import java.awt.event.ComponentEvent;
 /**
  *  This class holds a board and pieces and gameData and manages a game
  */
-public class Game extends JLayeredPane {
+public class Game extends JPanel { 
     private Board board; // helper functions that draw static game elements
     private BoardUtility geom; // math for calculating board geometry and moves
     private Pieces pieces; // helper functions that draw dynamic game elements
@@ -55,9 +54,7 @@ public class Game extends JLayeredPane {
         players[1] = two;
 	display = disp;
 
-        JPanel modal = new JPanel();
-
-        modal. setLayout(new BorderLayout());
+	setLayout(new BorderLayout());
 
         boardPanel = new JPanel() {
             public void paintComponent(Graphics g) {
@@ -69,10 +66,13 @@ public class Game extends JLayeredPane {
 
         boardPanel.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
+		// so that bots can send end turn events
                 if(players[current].handleClick(data, geom, e.getPoint())) action(PlayerAction.END);
                 refresh();
             }
-        });	
+        });
+
+	add(boardPanel, BorderLayout.CENTER);
 
         controls = new JPanel();
         controls.setLayout(new GridLayout(1,3));
@@ -87,7 +87,7 @@ public class Game extends JLayeredPane {
 
         message = new JLabel("Player 1's Turn");
 	buttons[3] = new JButton("Menu");
-	buttons[3].addActionListener(e -> { reset(); display.setVisible(true); setVisible(false); });
+	buttons[3].addActionListener(e -> { display.setVisible(true); setVisible(false); });
 
         Color buttonBack = new Color(0.0f,0.0f,0.0f,0.1f);
         Color panelBack = new Color(0.0f,0.0f,0.0f,0.0f);
@@ -103,12 +103,10 @@ public class Game extends JLayeredPane {
         controls.add(buttons[1]);
         controls.add(buttons[2]);
 
-        add(boardPanel, JLayeredPane.DEFAULT_LAYER);
-        modal.add(controls, BorderLayout.SOUTH);
-        modal.add(message, BorderLayout.NORTH);
-	modal.add(buttons[3], BorderLayout.NORTH);
-        add(modal, JLayeredPane.MODAL_LAYER);
-
+        add(controls, BorderLayout.SOUTH);
+        add(message, BorderLayout.NORTH);
+	add(buttons[3], BorderLayout.NORTH);
+	
     resizeHandler rh = new resizeHandler();
 
     addComponentListener(rh);
