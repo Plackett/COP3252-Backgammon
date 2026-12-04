@@ -4,13 +4,16 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Random;
 
 public class BackgammonGameData implements GameData {
-    private List<Checker> checkers = new ArrayList<Checker>();
-    private List<Integer> remainingDice = new ArrayList<Integer>();
-    private List<Boolean> availableDice = new ArrayList<Boolean>();
-    private List<Move> moveHistory = new ArrayList<Move>();
+    private List<Checker> checkers = new ArrayList<Checker>(); // current state of the checkers in the game
+    private List<Integer> remainingDice = new ArrayList<Integer>(); // all of the dice in the current roll
+    private List<Boolean> availableDice = new ArrayList<Boolean>(); // same size array as remainingDice that stores true/false for whether a dice has been used
+    private List<Move> moveHistory = new ArrayList<Move>(); // array of moves taken in the game for Undo
+    private HashMap<Integer,HashSet<Integer>> legalMoves = new HashMap<Integer,HashSet<Integer>>(); // map of starting positions to set of ending positions for legal moves this turn
 
     private int currentPlayer = 0;
     private int selected = -1;
@@ -49,6 +52,8 @@ public class BackgammonGameData implements GameData {
         }
 
         rolled = true;
+
+        updateLegalMoves();
     }
 
     public List<Integer> getRemaining() {
@@ -176,37 +181,42 @@ public class BackgammonGameData implements GameData {
         return 0;
     }
 
-    public Set<Integer> getLegalMoveStarts() {
-        Set<Integer> result = new HashSet<Integer>();
-        if(selected != -1 || !rolled) return result;
+    // called once between rolls
+    private void updateLegalMoves() {
+        legalMoves.clear();
 
+        if(!rolled) return;
+
+        // get remaining dice
+        List<Integer> remaining = getRemaining();
+
+        // loop through all positions and check if destination is legal
+        // precalculates all legal starts and ends so that the player doesn't lag when selecting stuff
         for(int i = 0; i <= 27; ++i) {
-            for(int roll : getRemaining()) {
-                if(canMove(i,roll,currentPlayer)) {
-                    result.add(i);
+            for(int roll : remaining) {
+                if(!canMove(i,roll,currentPlayer)) continue;
+                // calculate destination and either add it or create a new Set with it in the legalMoves
+                int dest = getDestination(i,roll,currentPlayer);
+                if(legalMoves.containsKey(i)) legalMoves.get(i).add(dest);
+                else {
+                    HashSet<Integer> end = new HashSet<Integer>();
+                    end.add(dest);
+                    legalMoves.put(i,end);
                 }
             }
         }
-
-        return result;
     }
 
+    // returns set of all keys in legal moves this turn
+    public Set<Integer> getLegalMoveStarts() {
+        return legalMoves.keySet();
+    }
+
+    // returns set of all destinations for selected start in legal moves this turn
     public Set<Integer> getLegalMoveEnds() {
-        int start = selected;
-        Set<Integer> result = new HashSet<Integer>();
-        if(start == -1 || !rolled) return result;
-        int player = checkers.get(start).getColor();
+        if(selected == -1 || !rolled) return new HashSet<Integer>();
 
-
-        for(int roll : getRemaining()) {
-            if(!canMove(start,roll,player)) continue;
-
-            int dest = getDestination(start,roll,player);
-
-            if(!result.contains(dest)) result.add(dest);
-        }
-
-        return result;
+        return legalMoves.get(selected);
     }
 
     public boolean makeMove(int start, int end) {
@@ -233,8 +243,9 @@ public class BackgammonGameData implements GameData {
         BackgammonMove move = new BackgammonMove(start,end,usedRoll);
         move.setUndoData(usedRollIndex, killed);
         moveHistory.add(move);
-
         move.play(this);
+
+        updateLegalMoves();
 
         return true;
     }
@@ -284,12 +295,13 @@ public class BackgammonGameData implements GameData {
             }
         } else {
             dest.setCount(dest.getCount()-1);
-	}
+        }
 
-	src.setCount(src.getCount()+1);
+        src.setCount(src.getCount()+1);
 
         availableDice.set(move.getRollIndex(),true);
         moveHistory.remove(moveHistory.size()-1);
+        updateLegalMoves();
     }
 
     public boolean canEndTurn(int player) {
@@ -313,6 +325,7 @@ public class BackgammonGameData implements GameData {
             checkers.add(new Checker(i));
         }
 
+        // hard coded start positions for all of the checkers
         addCheckers(
             0,1,5,
             1,5,3,

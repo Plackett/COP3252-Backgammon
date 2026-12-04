@@ -20,6 +20,7 @@ The game follows a simple loop:
 
  - Once you move all of your pieces to the last six points of the board you can start bearing pieces off of the board.
  - After all 15 of your pieces are off of the board, you win!
+ - Exact rolls can take pieces off of the board but rolls that are overkill can only be used on your furthest back pieces.
 
 ### Capturing Opponent Pieces
 
@@ -47,8 +48,8 @@ The game follows a simple loop:
 
 1. Ensure JDK 27 is installed in your environment.
 2. Run `javac ./*.java`
-3. Run `jar cfm Backgammon.jar manifest.mf ./*`
-4. To launch the game at any time just run `java -jar Backgammon.jar` and the other files can be deleted.
+3. Run `jar cfm hwx.jar manifest.mf ./*`
+4. To launch the game at any time just run `java -jar hwx.jar` and the other files can be deleted.
 
 ## Extra features
 
