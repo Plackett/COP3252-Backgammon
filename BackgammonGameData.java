@@ -132,6 +132,7 @@ public class BackgammonGameData implements GameData {
 
             // trying to take piece off board
             if(dest > 24) {
+                if(canBearOff(player,19) && dest == 25) return 25;
                 if(!canBearOff(player,start)) return -1;
                 return 25;
             }
@@ -144,6 +145,7 @@ public class BackgammonGameData implements GameData {
         if(start > 12 && dest <= 12) dest = 13 - dest;
 
         if(start < 13 && dest > 12) {
+            if(canBearOff(player,7) && dest == 13) return 26;
             if(!canBearOff(player,start)) return -1;
             return 26;
         }
