@@ -57,6 +57,28 @@ The game follows a simple loop:
  - Online play through the Network Play option.
  - Computer player option for singleplayer games. 
 
+## Code Structure
+
+ - There is a Menu class that handles setting up the game and it initializes a Game.
+ - Games are built with five main components:
+    - Board - an abstract functional interface with an `update(Graphics g)` method to draw the board.
+    - Utility - an abstract functional interface with an `update(int width, int height)` method for any board math.
+    - Pieces - an abstract functional interface for drawing any moving components on the screen with an `update(Graphics g, GameData d, BoardUtility geom, ImageObserver eyes)` method for calculating everything.
+    - GameData - an abstract interface to hold the current game state and expose methods for other classes to use, it only needs a `void reset()`, `int getWinner()`, and `void setPlayer(int p)`.
+    - Player(two of them of course) - an abstract interface with two main methods:
+       - `boolean handleClick(GameData data, BoardUtility util, Point point)`
+       - `boolean handleAction(GameData data, PlayerAction action)`
+
+  - The components with update functions get called when the screen needs updating.
+  - handleClick is called on a click event where the point parameter is the location clicked.
+  - handleAction is specifically for the three action buttons on screen for a human to use.
+  - the rest are fairly self explanatory but the implemented interfaced named Backgammon+(interface name) definitely have more methods for the backgammon specific events/math.
+
+  - Player is special because three classes implement it:
+     - HumanPlayer - a local human player.
+     - NetworkPlayer - a server/client network player.
+     - CPUPlayer - a computer player.
+
 ## Division of Labor
 
  - Niko Krinos - Art (Programs Used: Krita)

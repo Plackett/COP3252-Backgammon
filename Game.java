@@ -167,6 +167,11 @@ public class Game extends JLayeredPane {
             current = (current + 1) % players.length;
             data.setPlayer(current);
             message.setText("Player " + (current + 1) + "\'s Turn");
+            if(data.getWinner() == -1) {
+                message.setText("Player 1 Wins!!!");
+            } else if(data.getWinner() == 1) {
+                message.setText("Player 2 Wins!!!");
+            }
         }
 
         refresh();
