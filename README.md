@@ -40,6 +40,7 @@ The game follows a simple loop:
  - Turns will be taken every time the "End Turn" button is pressed in the bottom right of the screen.
 
 ### Network Play
+ - DID NOT FINISH DOES NOT WORK
  - Select the Network Radio button at the top.
  - Type in an ip address and a port number or leave them blank for the default: (`localhost` and port `42424`)
  - Click Host to host a game (you will be white) or Join to attempt to join a game at that address (you will be black).
@@ -53,8 +54,8 @@ The game follows a simple loop:
 
 ## Extra features
 
- - Undo Move button that allows you to undo your current move even in a Network Game.
- - Online play through the Network Play option.
+ - Undo Move button that allows you to undo your current move.
+ - Responsive scaling
  - Computer player option for singleplayer games. 
 
 ## Code Structure
@@ -76,10 +77,13 @@ The game follows a simple loop:
 
   - Player is special because three classes implement it:
      - HumanPlayer - a local human player.
-     - NetworkPlayer - a server/client network player.
+     - NetworkPlayer - DOES NOT WORK -- UNFINISHED, a server/client network player.
      - CPUPlayer - a computer player.
 
 ## Division of Labor
 
  - Niko Krinos - Art (Programs Used: Krita)
+   - all images were drawn by me and the source `.kra` files are included in the `assets` folder.
  - Niko Krinos - Programming (Programs Used: Neovim)
+
+https://github.com/Plackett/COP3252-Backgammon
